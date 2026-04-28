@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Connexion – Research Platform</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          rel="stylesheet">
+</head>
+<body class="login-body">
+<div class="login-container">
+    <div class="login-card">
+
+        <div class="login-header">
+            <div class="login-logo">🔬</div>
+            <h1>Research Platform</h1>
+            <p>ESMT – M2 ISI 2025/2026</p>
+        </div>
+
+        <div th:if="${param.error}" class="alert alert-danger">
+            <i class="fas fa-exclamation-circle"></i>
+            Identifiants incorrects.
+        </div>
+        <div th:if="${param.logout}" class="alert alert-info">
+            <i class="fas fa-check-circle"></i>
+            Déconnexion réussie.
+        </div>
+
+        <form method="POST" th:action="@{/login}">
+            <div class="form-group">
+                <label>
+                    <i class="fas fa-user"></i> Nom d'utilisateur
+                </label>
+                <input type="text"
+                       name="username"
+                       class="form-control"
+                       placeholder="admin, manager, candidat..."
+                       required>
+            </div>
+            <div class="form-group">
+                <label>
+                    <i class="fas fa-lock"></i> Mot de passe
+                </label>
+                <input type="password"
+                       name="password"
+                       class="form-control"
+                       placeholder="Mot de passe"
+                       required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">
+                <i class="fas fa-sign-in-alt"></i> Se connecter
+            </button>
+        </form>
+
+        <div class="divider"><span>OU</span></div>
+
+        <a th:href="@{/oauth2/authorization/google}"
+           class="btn btn-google btn-block">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
+                 alt="Google" width="20">
+            Continuer avec Google
+        </a>
+
+        <div class="login-accounts">
+            <p><strong>Comptes de démo :</strong></p>
+            <p style="margin-top:8px">
+                <code>admin / admin123</code> &nbsp;·&nbsp;
+                <code>manager / manager123</code> &nbsp;·&nbsp;
+                <code>candidat / candidat123</code>
+            </p>
+        </div>
+
+    </div>
+</div>
+</body>
+</html>

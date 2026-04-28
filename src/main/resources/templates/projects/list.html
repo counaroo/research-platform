@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Projets – Research Platform</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+          rel="stylesheet">
+</head>
+<body>
+
+<nav class="navbar">
+    <div class="navbar-brand">🔬 Research Platform</div>
+    <div class="navbar-menu">
+        <a th:href="@{/dashboard}" class="nav-link">
+            <i class="fas fa-tachometer-alt"></i> Tableau de bord
+        </a>
+        <a th:href="@{/projects}" class="nav-link active">
+            <i class="fas fa-project-diagram"></i> Projets
+        </a>
+        <a th:href="@{/users}" class="nav-link"
+           sec:authorize="hasAnyRole('ADMIN','MANAGER')">
+            <i class="fas fa-users"></i> Utilisateurs
+        </a>
+        <form th:action="@{/logout}" method="POST" style="display:inline">
+            <button type="submit" class="btn-logout">
+                <i class="fas fa-sign-out-alt"></i> Déconnexion
+            </button>
+        </form>
+    </div>
+</nav>
+
+<div class="main-content">
+
+    <div class="page-header">
+        <h1><i class="fas fa-project-diagram"></i> Projets de Recherche</h1>
+        <div class="page-actions">
+            <div sec:authorize="hasAnyRole('ADMIN','MANAGER')"
+                 style="display:inline">
+                <button class="btn btn-secondary"
+                        onclick="document.getElementById('csvModal')
+                        .style.display='flex'">
+                    <i class="fas fa-file-csv"></i> Importer CSV
+                </button>
+            </div>
+            <button class="btn btn-primary" onclick="openCreateModal()">
+                <i class="fas fa-plus"></i> Nouveau projet
+            </button>
+        </div>
+    </div>
+
+    <!-- Filtres -->
+    <div class="filters-bar">
+        <input type="text" id="searchInput" class="form-control"
+               placeholder="🔍 Rechercher un projet..."
+               oninput="filterProjects()">
+        <select id="statusFilter" class="form-control"
+                onchange="filterProjects()">
+            <option value="">Tous les statuts</option>
+            <option value="EN_COURS">En cours</option>
+            <option value="TERMINE">Terminé</option>
+            <option value="SUSPENDU">Suspendu</option>
+        </select>
+        <select id="domainFilter" class="form-control"
+                onchange="filterProjects()">
+            <option value="">Tous les domaines</option>
+            <option th:each="d : ${domains}"
+                    th:value="${d.name}"
+                    th:text="${d.name}">
+            </option>
+        </select>
+    </div>
+
+    <!-- Tableau des projets -->
+    <div class="table-container">
+        <table class="table">
+            <thead>
+            <tr>
+                <th>Titre</th>
+                <th>Domaine</th>
+                <th>Statut</th>
+                <th>Responsable</th>
+                <th>Avancement</th>
+                <th>Budget (FCFA)</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody id="projectsBody">
+            <tr>
+                <td colspan="7" class="text-center">
+                    <i class="fas fa-spinner fa-spin"></i>
+                    Chargement...
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Créer / Modifier -->
+<div id="projectModal" class="modal" style="display:none">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 id="modalTitle">
+                <i class="fas fa-plus"></i> Nouveau projet
+            </h3>
+            <button onclick="closeModal('projectModal')"
+                    class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <input type="hidden" id="projectId">
+
+            <div class="form-group">
+                <label>Titre *</label>
+                <input type="text" id="pTitle" class="form-control"
+                       placeholder="Titre du projet" required>
+            </div>
+
+            <div class="form-group">
+                <label>Description</label>
+                <textarea id="pDescription" class="form-control"
+                          rows="3"
+                          placeholder="Description du projet...">
+                </textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Date de début</label>
+                    <input type="date" id="pStartDate"
+                           class="form-control">
+                </div>
+                <div class="form-group">
+                    <label>Date de fin</label>
+                    <input type="date" id="pEndDate"
+                           class="form-control">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Domaine</label>
+                    <!-- Domaines injectés depuis le serveur -->
+                    <select id="pDomain" class="form-control">
+                        <option value="">-- Sélectionner --</option>
+                        <option th:each="d : ${domains}"
+                                th:value="${d.id}"
+                                th:text="${d.name}">
+                        </option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Statut</label>
+                    <select id="pStatus" class="form-control">
+                        <option value="EN_COURS">En cours</option>
+                        <option value="TERMINE">Terminé</option>
+                        <option value="SUSPENDU">Suspendu</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Budget estimé (FCFA)</label>
+                    <input type="number" id="pBudget"
+                           class="form-control" min="0" placeholder="0">
+                </div>
+                <div class="form-group">
+                    <label>Avancement (%)</label>
+                    <input type="number" id="pProgress"
+                           class="form-control"
+                           min="0" max="100" placeholder="0">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Institution</label>
+                <input type="text" id="pInstitution"
+                       class="form-control"
+                       placeholder="ESMT, UCAD...">
+            </div>
+
+            <!-- Responsable : Admin/Manager uniquement -->
+            <div class="form-group"
+                 sec:authorize="hasAnyRole('ADMIN','MANAGER')">
+                <label>Responsable</label>
+                <select id="pResponsible" class="form-control">
+                    <option value="">-- Sélectionner --</option>
+                    <option th:each="u : ${allUsers}"
+                            th:value="${u.id}"
+                            th:text="${u.fullName != null
+                                ? u.fullName + ' (' + u.role.name + ')'
+                                : u.username + ' (' + u.role.name + ')'}">
+                    </option>
+                </select>
+            </div>
+
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary"
+                    onclick="closeModal('projectModal')">
+                Annuler
+            </button>
+            <button class="btn btn-primary" onclick="saveProject()">
+                <i class="fas fa-save"></i> Enregistrer
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Import CSV -->
+<div id="csvModal" class="modal" style="display:none">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3><i class="fas fa-file-csv"></i> Importer CSV</h3>
+            <button onclick="closeModal('csvModal')"
+                    class="modal-close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <p style="margin-bottom:12px;color:#718096;font-size:13px">
+                Format : <code>project_id, titre, domaine, description,
+                date_debut, date_fin, statut, budget, institution,
+                responsable, participants, avancement</code>
+            </p>
+            <div class="form-group">
+                <label>Fichier CSV</label>
+                <input type="file" id="csvFile"
+                       class="form-control" accept=".csv">
+            </div>
+            <div id="csvResult"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary"
+                    onclick="closeModal('csvModal')">
+                Annuler
+            </button>
+            <button class="btn btn-primary" onclick="importCsv()">
+                <i class="fas fa-upload"></i> Importer
+            </button>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const SERVER_JWT = /*[[${jwtToken}]]*/ null;
+    if (SERVER_JWT) localStorage.setItem('jwt_token', SERVER_JWT);
+</script>
+<script th:src="@{/js/auth.js}"></script>
+<script th:src="@{/js/projects.js}"></script>
+</body>
+</html>
